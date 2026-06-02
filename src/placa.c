@@ -82,6 +82,12 @@ static void ConfigureKeys(struct board_s * self);
 
 /* === Private function implementation ===================================== */
 
+/**
+ * @brief Configura los LEDs de la placa.
+ *
+ * @param self Estructura de la placa.
+ */
+
 static void ConfigureLeds(struct board_s * self) {
 
     Chip_SCU_PinMuxSet(LED_R_PORT, LED_R_PIN, SCU_MODE_INBUFF_EN | SCU_MODE_INACT | LED_R_FUNC);
@@ -103,6 +109,12 @@ static void ConfigureLeds(struct board_s * self) {
     self->led_verde = DigitalOutputCreate(LED_3_GPIO, LED_3_BIT, false);
 }
 
+/**
+ * @brief Configura las teclas de la placa.
+ *
+ * @param self Estructura de la placa.
+ */
+
 static void ConfigureKeys(struct board_s * self) {
 
     Chip_SCU_PinMuxSet(TEC_1_PORT, TEC_1_PIN, SCU_MODE_INBUFF_EN | SCU_MODE_PULLUP | TEC_1_FUNC);
@@ -119,6 +131,14 @@ static void ConfigureKeys(struct board_s * self) {
 }
 
 /* === Public function implementation ====================================== */
+
+/**
+ * @brief Crea e inicializa la estructura de la placa.
+ *
+ * Configura los LEDs y las teclas disponibles en la EDU-CIAA-NXP.
+ *
+ * @return Referencia a la estructura board_t.
+ */
 
 board_t BoardCreate() {
 
