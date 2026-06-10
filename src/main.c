@@ -1,17 +1,12 @@
 /**
- * @file main.c
- * @brief Programa principal de la aplicación.
+ * @file  main.c
+ * @brief Programa principal de control del display, teclado y salidas digitales.
+ *
+ * Implementa la interacción entre teclado, display
+ * multiplexado y salidas digitales de la EDU-CIAA-NXP.
  *
  * Copyright (c) 2026 Alejandro Romero
  */
-
-
-/** \brief EDU-CIAA-NXP board sample application
- **
- ** \addtogroup samples Samples
- ** \brief Samples applications with MUJU Framwork
- ** @{ */
-
 /* === Headers files inclusions =============================================================== */
 
 #ifndef EDU_CIAA_NXP
@@ -24,47 +19,9 @@
 
 /* === Private data type declarations ========================================================== */
 
-/**
- * @brief Enumeration with color sequence of RGB led
- */
-typedef enum rgb_color_e {
-    LED_RED_ON = 0,
-    LED_RED_OFF,
-    LED_GREEN_ON,
-    LED_GREEN_OFF,
-    LED_BLUE_ON,
-    LED_BLUE_OFF,
-} rgb_color_t;
-
 /* === Private variable declarations =========================================================== */
 
 /* === Private function declarations =========================================================== */
-
-
-/**
- * @brief Function to flash RGB led in sequence
- */
-static void FlashLed(board_t placa);
-
-/**
- * @brief Function to switch on and off a led with two keys
- */
-static void SwitchLed(board_t placa);
-
-/**
- * @brief Function to switch on and off a led with a single key
- */
-static void ToggleLed(board_t placa);
-
-/**
- * @brief Function to turn on a led while a key is pressed
- */
-static void TestLed(board_t placa);
-
-/**
- * @brief Function to generate a delay of approximately 100 ms
- */
-static void Delay(void);
 
 /* === Public variable definitions ============================================================= */
 
@@ -72,88 +29,97 @@ static void Delay(void);
 
 /* === Private function implementation ========================================================= */
 
-
-static void FlashLed(board_t placa) {
-    static int divisor = 0;
-    static rgb_color_t state = LED_BLUE_OFF;
-    
-
-    divisor++;
-    if (divisor == 5) {
-        divisor = 0;
-        state = (state + 1) % (LED_BLUE_OFF + 1);
-
-        switch (state) {
-        case LED_RED_ON:
-            DigitalOutputActivate(placa->led_rgb_canal_r);
-            break;
-        case LED_GREEN_ON:
-            DigitalOutputActivate(placa->led_rgb_canal_g);
-            break;
-        case LED_BLUE_ON:
-            DigitalOutputActivate(placa->led_rgb_canal_b);
-            break;
-        default:
-            
-            DigitalOutputDeactivate(placa->led_rgb_canal_r);
-            DigitalOutputDeactivate(placa->led_rgb_canal_g);
-            DigitalOutputDeactivate(placa->led_rgb_canal_b);
-            break;
-        }
-    }
-}
-
-static void SwitchLed(board_t placa) {
-    
-    if(DigitalInputGetState(placa->tecla_prender)){    
-       DigitalOutputActivate(placa->led_rojo);
-    }
-    if(DigitalInputGetState(placa->tecla_apagar)) { 
-       DigitalOutputDeactivate(placa->led_rojo);
-    }
-}
-
-static void ToggleLed(board_t placa) {
- 
-    if (DigitalInputHasActivated(placa->tecla_cambiar)){
-        DigitalOutputToggle(placa->led_amarillo);
-    }
-    
-}
-
-static void TestLed(board_t placa) {
-
-    if (DigitalInputGetState(placa->tecla_probar)) {
-        DigitalOutputActivate(placa->led_verde);
-    } else {
-        DigitalOutputDeactivate(placa->led_verde);
-    }
-}
-
-static void Delay(void) {
-    for (int index = 0; index < 100; index++) {
-        for (int delay = 0; delay < 25000; delay++) {
-            __asm("NOP");
-        }
-    }
-}
-
 /* === Public function implementation ========================================================== */
+
+/**
+ * @brief Función principal de la aplicación.
+ *
+ * Gestiona las entradas digitales del usuario,
+ * actualiza el contenido del display y controla
+ * el parpadeo de los puntos decimales.
+ */
 
 int main(void) {
 
-    //BoardSetup();
-    //ConfigureLeds();
-    //ConfigureKeys();
+    uint8_t entrada[4] = {4, 2, 3, 1};
+    bool parpadeo_puntos = false;
+    bool puntos_encendidos = false;
+    uint16_t contador_puntos = 0;
+
     board_t placa = BoardCreate();
 
-    while (true) {
-        FlashLed(placa);
-        SwitchLed(placa);
-        ToggleLed(placa);
-        TestLed(placa);
+    DisplayWriteBCD(placa->display, entrada, sizeof(entrada));
 
-        Delay();
+    while (true) {
+
+        if (DigitalInputHasActivated(placa->accept)) {
+
+        parpadeo_puntos = !parpadeo_puntos;
+
+            if (!parpadeo_puntos) {
+
+        if (puntos_encendidos) {
+            DisplayToggleDots(placa->display, 0, 3);
+        }   
+
+            puntos_encendidos = false;
+            contador_puntos = 0;
+}
+        }
+
+        if (DigitalInputHasActivated(placa->cancel)) {
+
+        DigitalOutputToggle(placa->led_verde);
+
+        }
+
+        if (DigitalInputHasActivated(placa->f1)) {
+
+            entrada[3] = (entrada[3] + 1) % 10;
+
+            DisplayWriteBCD(placa->display, entrada, sizeof(entrada));
+        }
+
+        if (DigitalInputHasActivated(placa->f2)) {
+
+            entrada[2] = (entrada[2] + 1) % 10;
+
+            DisplayWriteBCD(placa->display, entrada, sizeof(entrada));
+        }
+
+        if (DigitalInputHasActivated(placa->f3)) {
+
+            entrada[1] = (entrada[1] + 1) % 10;
+
+            DisplayWriteBCD(placa->display, entrada,sizeof(entrada));
+        }
+
+        if (DigitalInputHasActivated(placa->f4)) {
+
+            entrada[0] = (entrada[0] + 1) % 10;
+
+            DisplayWriteBCD(placa->display, entrada, sizeof(entrada));
+        }
+
+        contador_puntos++;
+
+        if (parpadeo_puntos && contador_puntos >= 20) {
+
+            contador_puntos = 0;
+
+            DisplayToggleDots(placa->display, 0,3);
+
+            puntos_encendidos = !puntos_encendidos;
+        }
+
+        for (int index = 0; index < 50; index++) {
+
+            for (int delay = 0; delay < 10000; delay++) {
+                __asm("NOP");
+            }
+
+            DisplayRefresh(placa->display);
+        }
     }
 
     return 0;
